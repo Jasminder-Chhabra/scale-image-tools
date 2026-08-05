@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scale Image Tools — resize, crop, watermark and favicons, all in your browser</title>
+<meta name="description" content="Free image utilities that run entirely in your browser: resize with social presets, crop, rotate, watermark, favicon packs, palette extraction, image-to-PDF and metadata stripping. Nothing is uploaded.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%237C3AED'/><circle cx='12' cy='12' r='3.4' fill='%23FBFAF6'/><path d='M6 24l7-7 5 5 3-3 5 5z' fill='%23FBFAF6'/></svg>">
+<link rel="preload" as="font" type="font/woff2" href="fonts/instrument-serif-latin-400-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin-variable-normal.woff2" crossorigin>
+<link rel="stylesheet" href="base.css">
+<style>
+canvas.preview{max-width:100%;border-radius:10px;border:1px solid var(--line);background:var(--paper);margin-top:16px}
+.pal{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.pal div{flex:1;min-width:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.pal .sw{height:56px}
+.pal .hx{font-family:var(--mono);font-size:11.5px;padding:7px;text-align:center;background:var(--paper)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Free · By Scale Us Technologies</span>
+  <h1>Scale <em>Image Tools</em></h1>
+  <p class="lede">Resize, crop, watermark and package images for the web — running <strong>entirely in your browser</strong>.</p>
+  <div class="privacy"><span class="dot"></span> Your photos never leave this device. Nothing is uploaded, nothing is stored.</div>
+  <div class="siblings">More toolkits:
+    <a href="https://jasminder-chhabra.github.io/scale-tools/">PDF &amp; everyday</a>·
+    <a href="https://jasminder-chhabra.github.io/scale-dev-tools/">Developer</a>·
+    <a href="https://jasminder-chhabra.github.io/scale-seo-tools/">SEO &amp; business</a>
+  </div>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-p="resize" aria-selected="true">Resize</button>
+    <button role="tab" data-p="crop" aria-selected="false">Crop</button>
+    <button role="tab" data-p="rotate" aria-selected="false">Rotate &amp; flip</button>
+    <button role="tab" data-p="mark" aria-selected="false">Watermark</button>
+    <button role="tab" data-p="favicon" aria-selected="false">Favicon pack</button>
+    <button role="tab" data-p="palette" aria-selected="false">Palette</button>
+    <button role="tab" data-p="topdf" aria-selected="false">Images → PDF</button>
+    <button role="tab" data-p="datauri" aria-selected="false">Data URI</button>
+    <button role="tab" data-p="strip" aria-selected="false">Strip metadata</button>
+  </nav>
+</header>
+<main>
+
+<section class="panel" id="p-resize">
+  <h2>Resize</h2>
+  <p class="hint">Exact dimensions or a ready-made preset for social and app assets.</p>
+  <div class="card">
+    <label class="drop" id="rzDrop"><input type="file" accept="image/*" multiple id="rzIn">
+      <strong>Choose images</strong> or drop them here</label>
+    <ul class="files" id="rzList"></ul>
+    <label class="field" for="rzPreset">Preset</label>
+    <select id="rzPreset">
+      <option value="">Custom</option>
+      <option value="1200x630">Open Graph / social share — 1200×630</option>
+      <option value="1080x1080">Instagram square — 1080×1080</option>
+      <option value="1080x1920">Story / Reel — 1080×1920</option>
+      <option value="1500x500">X header — 1500×500</option>
+      <option value="1584x396">LinkedIn banner — 1584×396</option>
+      <option value="1280x720">YouTube thumbnail — 1280×720</option>
+      <option value="512x512">App icon — 512×512</option>
+    </select>
+    <div class="row">
+      <div><label class="field" for="rzW">Width</label><input type="number" id="rzW" value="1200" min="1"></div>
+      <div><label class="field" for="rzH">Height (0 = keep ratio)</label><input type="number" id="rzH" value="0" min="0"></div>
+      <div><label class="field" for="rzFit">Fit</label><select id="rzFit">
+        <option value="cover">Cover — fill and crop</option>
+        <option value="contain">Contain — letterbox</option>
+        <option value="stretch">Stretch — ignore ratio</option></select></div>
+    </div>
+    <div class="row">
+      <div><label class="field" for="rzFmt">Format</label><select id="rzFmt">
+        <option value="image/webp">WebP</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></div>
+      <div><label class="field" for="rzQ">Quality</label><input type="number" id="rzQ" value="90" min="1" max="100"></div>
+      <div><label class="field" for="rzBg">Letterbox colour</label><input type="text" id="rzBg" value="#FFFFFF"></div>
+    </div>
+    <button class="go" id="rzGo" disabled>Resize &amp; download</button>
+    <div class="stats" id="rzStats"></div>
+    <div class="msg" id="rzMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-crop" hidden>
+  <h2>Crop to an aspect ratio</h2>
+  <p class="hint">Centre-crops to the ratio you pick, keeping the largest area possible.</p>
+  <div class="card">
+    <label class="drop" id="cpDrop"><input type="file" accept="image/*" multiple id="cpIn">
+      <strong>Choose images</strong> or drop them here</label>
+    <ul class="files" id="cpList"></ul>
+    <div class="row">
+      <div><label class="field" for="cpRatio">Ratio</label><select id="cpRatio">
+        <option value="1:1">1:1 square</option><option value="4:5">4:5 portrait</option>
+        <option value="16:9">16:9 wide</option><option value="9:16">9:16 vertical</option>
+        <option value="3:2">3:2</option><option value="1.91:1">1.91:1 (Open Graph)</option></select></div>
+      <div><label class="field" for="cpFmt">Format</label><select id="cpFmt">
+        <option value="image/webp">WebP</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></div>
+    </div>
+    <button class="go" id="cpGo" disabled>Crop &amp; download</button>
+    <canvas class="preview" id="cpPrev" hidden></canvas>
+    <div class="msg" id="cpMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-rotate" hidden>
+  <h2>Rotate &amp; flip</h2>
+  <p class="hint">Ninety-degree rotations and mirroring, re-encoded losslessly to PNG if you choose it.</p>
+  <div class="card">
+    <label class="drop" id="rtDrop"><input type="file" accept="image/*" multiple id="rtIn">
+      <strong>Choose images</strong> or drop them here</label>
+    <ul class="files" id="rtList"></ul>
+    <div class="row">
+      <div><label class="field" for="rtDeg">Rotate</label><select id="rtDeg">
+        <option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° anticlockwise</option><option value="0">None</option></select></div>
+      <div><label class="field" for="rtFlip">Flip</label><select id="rtFlip">
+        <option value="none">None</option><option value="h">Horizontal</option><option value="v">Vertical</option></select></div>
+      <div><label class="field" for="rtFmt">Format</label><select id="rtFmt">
+        <option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></div>
+    </div>
+    <button class="go" id="rtGo" disabled>Apply &amp; download</button>
+    <div class="msg" id="rtMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-mark" hidden>
+  <h2>Watermark</h2>
+  <p class="hint">Burn a text watermark into the image — useful for proofs and shared drafts.</p>
+  <div class="card">
+    <label class="drop" id="wmDrop"><input type="file" accept="image/*" multiple id="wmIn">
+      <strong>Choose images</strong> or drop them here</label>
+    <ul class="files" id="wmList"></ul>
+    <label class="field" for="wmText">Watermark text</label>
+    <input type="text" id="wmText" value="© Scale Us">
+    <div class="row">
+      <div><label class="field" for="wmPos">Position</label><select id="wmPos">
+        <option value="br">Bottom right</option><option value="bl">Bottom left</option>
+        <option value="tr">Top right</option><option value="tl">Top left</option>
+        <option value="c">Centre</option><option value="tile">Tiled diagonal</option></select></div>
+      <div><label class="field" for="wmSize">Size (% of width)</label><input type="number" id="wmSize" value="5" min="1" max="30"></div>
+      <div><label class="field" for="wmOp">Opacity %</label><input type="number" id="wmOp" value="55" min="5" max="100"></div>
+      <div><label class="field" for="wmCol">Colour</label><input type="text" id="wmCol" value="#FFFFFF"></div>
+    </div>
+    <button class="go" id="wmGo" disabled>Apply &amp; download</button>
+    <canvas class="preview" id="wmPrev" hidden></canvas>
+    <div class="msg" id="wmMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-favicon" hidden>
+  <h2>Favicon pack</h2>
+  <p class="hint">Every size a site actually needs, plus a real multi-resolution <code>.ico</code> — the one crawlers and WhatsApp still fetch.</p>
+  <div class="card">
+    <label class="drop" id="fvDrop"><input type="file" accept="image/*" id="fvIn">
+      <strong>Choose a square image</strong> or drop it here</label>
+    <ul class="files" id="fvList"></ul>
+    <button class="go" id="fvGo" disabled>Generate pack</button>
+    <div class="out" id="fvOut"></div>
+    <div class="msg" id="fvMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-palette" hidden>
+  <h2>Extract a colour palette</h2>
+  <p class="hint">Pulls the dominant colours out of an image — handy for matching a design to a photo.</p>
+  <div class="card">
+    <label class="drop" id="plDrop"><input type="file" accept="image/*" id="plIn">
+      <strong>Choose an image</strong> or drop it here</label>
+    <div class="row">
+      <div><label class="field" for="plN">How many colours</label><input type="number" id="plN" value="6" min="2" max="12"></div>
+    </div>
+    <div class="pal" id="plOut"></div>
+    <div class="msg" id="plMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-topdf" hidden>
+  <h2>Images → PDF</h2>
+  <p class="hint">Turn photos or scans into a single PDF, one image per page.</p>
+  <div class="card">
+    <label class="drop" id="pdDrop"><input type="file" accept="image/*" multiple id="pdIn">
+      <strong>Choose images</strong> or drop them here</label>
+    <ul class="files" id="pdList"></ul>
+    <div class="row">
+      <div><label class="field" for="pdSize">Page size</label><select id="pdSize">
+        <option value="fit">Fit each page to the image</option>
+        <option value="a4">A4 portrait</option><option value="a4l">A4 landscape</option>
+        <option value="letter">US Letter</option></select></div>
+      <div><label class="field" for="pdMargin">Margin (pt)</label><input type="number" id="pdMargin" value="0" min="0" max="150"></div>
+    </div>
+    <button class="go" id="pdGo" disabled>Build PDF</button>
+    <div class="msg" id="pdMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-datauri" hidden>
+  <h2>Image → data URI</h2>
+  <p class="hint">Inline a small image straight into CSS or HTML and save a request. Best under about 8&nbsp;KB.</p>
+  <div class="card">
+    <label class="drop" id="duDrop"><input type="file" accept="image/*" id="duIn">
+      <strong>Choose an image</strong> or drop it here</label>
+    <div class="stats" id="duStats"></div>
+    <div class="out" id="duOut"></div>
+    <button class="ghost" id="duCopy" style="margin-top:12px">Copy data URI</button>
+    <button class="ghost" id="duCopyCss" style="margin-top:12px">Copy as CSS</button>
+    <div class="msg" id="duMsg"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-strip" hidden>
+  <h2>Strip metadata</h2>
+  <p class="hint">Photos carry EXIF — GPS coordinates, device, timestamps. Re-encoding through a canvas drops all of it. Do this before posting anything publicly.</p>
+  <div class="card">
+    <label class="drop" id="stDrop"><input type="file" accept="image/*" multiple id="stIn">
+      <strong>Choose images</strong> or drop them here</label>
+    <ul class="files" id="stList"></ul>
+    <div class="row">
+      <div><label class="field" for="stFmt">Save as</label><select id="stFmt">
+        <option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div>
+      <div><label class="field" for="stQ">Quality</label><input type="number" id="stQ" value="95" min="1" max="100"></div>
+    </div>
+    <button class="go" id="stGo" disabled>Strip &amp; download</button>
+    <div class="stats" id="stStats"></div>
+    <div class="msg" id="stMsg"></div>
+  </div>
+</section>
+
+</main>
+<footer>
+  Built and given away by <a href="https://scaleus.in">Scale Us Technologies</a> — AI voice agents, WhatsApp Business platforms and custom software.
+  <br>MIT-licensed and fully offline. <a href="https://github.com/Jasminder-Chhabra/scale-image-tools">Source on GitHub</a>.
+</footer>
+</div>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const kb=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+function say(el,t,ok=true){el.textContent=t;el.className='msg show '+(ok?'ok':'err')}
+function clearMsg(el){el.className='msg'}
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function dropzone(ds,is,cb){const d=$(ds),i=$(is);
+  i.addEventListener('change',()=>cb([...i.files]));
+  ['dragenter','dragover'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add('over')}));
+  ['dragleave','drop'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove('over')}));
+  d.addEventListener('drop',ev=>cb([...ev.dataTransfer.files]))}
+function listFiles(sel,files,onRemove){const ul=$(sel);ul.innerHTML='';
+  files.forEach((f,i)=>{const li=document.createElement('li');
+    li.innerHTML='<span class="nm"></span><span class="sz">'+kb(f.size)+'</span>';
+    li.querySelector('.nm').textContent=f.name;
+    const b=document.createElement('button');b.className='ghost';b.textContent='Remove';
+    b.onclick=()=>onRemove(i);li.appendChild(b);ul.appendChild(li)})}
+function loadImage(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('unreadable image'))};i.src=u})}
+const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
+const extOf=t=>({'image/webp':'webp','image/jpeg':'jpg','image/png':'png'}[t]||'png');
+const base=n=>n.replace(/\.[^.]+$/,'');
+/* JPG and WebP have no alpha — flatten onto white so transparency doesn't turn black. */
+function ctxFor(w,h,type,bg){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');
+  if(type!=='image/png'){x.fillStyle=bg||'#FFFFFF';x.fillRect(0,0,w,h)}
+  return [c,x];
+}
+$$('#tabs button').forEach(b=>b.onclick=()=>{
+  $$('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $$('.panel').forEach(p=>p.hidden=true);$('#p-'+b.dataset.p).hidden=false});
+
+/* ── resize ── */
+let rz=[];
+const rzR=()=>{listFiles('#rzList',rz,i=>{rz.splice(i,1);rzR()});$('#rzGo').disabled=!rz.length};
+dropzone('#rzDrop','#rzIn',f=>{rz.push(...f.filter(x=>x.type.startsWith('image/')));rzR()});
+$('#rzPreset').onchange=()=>{const v=$('#rzPreset').value;if(!v)return;
+  const [w,h]=v.split('x');$('#rzW').value=w;$('#rzH').value=h};
+function fitBox(iw,ih,tw,th,mode){
+  if(!th) return {dw:tw,dh:Math.round(ih*tw/iw),sx:0,sy:0,sw:iw,sh:ih};
+  if(mode==='stretch') return {dw:tw,dh:th,sx:0,sy:0,sw:iw,sh:ih};
+  if(mode==='cover'){
+    const s=Math.max(tw/iw,th/ih),sw=tw/s,sh=th/s;
+    return {dw:tw,dh:th,sx:(iw-sw)/2,sy:(ih-sh)/2,sw,sh};
+  }
+  const s=Math.min(tw/iw,th/ih);
+  return {dw:tw,dh:th,ow:Math.round(iw*s),oh:Math.round(ih*s),contain:true,sx:0,sy:0,sw:iw,sh:ih};
+}
+$('#rzGo').onclick=async()=>{
+  const m=$('#rzMsg');clearMsg(m);$('#rzGo').disabled=true;
+  const tw=+$('#rzW').value||0,th=+$('#rzH').value||0,mode=$('#rzFit').value;
+  const type=$('#rzFmt').value,q=(+$('#rzQ').value||90)/100;
+  let n=0,before=0,after=0;
+  for(const f of rz){
+    try{
+      const img=await loadImage(f);
+      const box=fitBox(img.width,img.height,tw||img.width,th,mode);
+      const [c,x]=ctxFor(box.dw,box.dh,type,$('#rzBg').value);
+      if(box.contain) x.drawImage(img,(box.dw-box.ow)/2,(box.dh-box.oh)/2,box.ow,box.oh);
+      else x.drawImage(img,box.sx,box.sy,box.sw,box.sh,0,0,box.dw,box.dh);
+      const b=await toBlob(c,type,q); if(!b) continue;
+      before+=f.size;after+=b.size;n++;
+      download(b,base(f.name)+'-'+box.dw+'x'+box.dh+'.'+extOf(type));
+    }catch(e){}
+  }
+  $('#rzStats').innerHTML=n?`<div class="stat"><b>${n}</b><span>images</span></div>
+    <div class="stat"><b>${kb(before)}</b><span>before</span></div>
+    <div class="stat"><b>${kb(after)}</b><span>after</span></div>`:'';
+  n?say(m,`Resized ${n} image${n>1?'s':''}.`):say(m,'Nothing could be read as an image.',false);
+  $('#rzGo').disabled=false;
+};
+
+/* ── crop ── */
+let cp=[];
+const cpR=()=>{listFiles('#cpList',cp,i=>{cp.splice(i,1);cpR()});$('#cpGo').disabled=!cp.length};
+dropzone('#cpDrop','#cpIn',f=>{cp.push(...f.filter(x=>x.type.startsWith('image/')));cpR()});
+$('#cpGo').onclick=async()=>{
+  const m=$('#cpMsg');clearMsg(m);
+  const [rw,rh]=$('#cpRatio').value.split(':').map(Number),type=$('#cpFmt').value;
+  let n=0;
+  for(const f of cp){
+    try{
+      const img=await loadImage(f),target=rw/rh,cur=img.width/img.height;
+      let sw=img.width,sh=img.height;
+      if(cur>target) sw=img.height*target; else sh=img.width/target;
+      const [c,x]=ctxFor(Math.round(sw),Math.round(sh),type);
+      x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,0,0,c.width,c.height);
+      const b=await toBlob(c,type,.92); if(!b) continue;
+      n++;download(b,base(f.name)+'-'+rw+'x'+rh+'.'+extOf(type));
+      const pv=$('#cpPrev');pv.hidden=false;pv.width=c.width;pv.height=c.height;
+      pv.getContext('2d').drawImage(c,0,0);
+    }catch(e){}
+  }
+  n?say(m,`Cropped ${n} image${n>1?'s':''} to ${rw}:${rh}.`):say(m,'Nothing could be cropped.',false);
+};
+
+/* ── rotate ── */
+let rt=[];
+const rtR=()=>{listFiles('#rtList',rt,i=>{rt.splice(i,1);rtR()});$('#rtGo').disabled=!rt.length};
+dropzone('#rtDrop','#rtIn',f=>{rt.push(...f.filter(x=>x.type.startsWith('image/')));rtR()});
+$('#rtGo').onclick=async()=>{
+  const m=$('#rtMsg');clearMsg(m);
+  const deg=+$('#rtDeg').value,flip=$('#rtFlip').value,type=$('#rtFmt').value;
+  let n=0;
+  for(const f of rt){
+    try{
+      const img=await loadImage(f),swap=deg===90||deg===270;
+      const w=swap?img.height:img.width,h=swap?img.width:img.height;
+      const [c,x]=ctxFor(w,h,type);
+      x.translate(w/2,h/2);
+      x.rotate(deg*Math.PI/180);
+      x.scale(flip==='h'?-1:1, flip==='v'?-1:1);
+      x.drawImage(img,-img.width/2,-img.height/2);
+      const b=await toBlob(c,type,.95); if(!b) continue;
+      n++;download(b,base(f.name)+'-rotated.'+extOf(type));
+    }catch(e){}
+  }
+  n?say(m,`Processed ${n} image${n>1?'s':''}.`):say(m,'Nothing could be processed.',false);
+};
+
+/* ── watermark ── */
+let wm=[];
+const wmR=()=>{listFiles('#wmList',wm,i=>{wm.splice(i,1);wmR()});$('#wmGo').disabled=!wm.length};
+dropzone('#wmDrop','#wmIn',f=>{wm.push(...f.filter(x=>x.type.startsWith('image/')));wmR()});
+$('#wmGo').onclick=async()=>{
+  const m=$('#wmMsg');clearMsg(m);
+  const text=$('#wmText').value||'©',pos=$('#wmPos').value;
+  const pct=Math.min(30,Math.max(1,+$('#wmSize').value||5));
+  const op=Math.min(1,Math.max(.05,(+$('#wmOp').value||55)/100));
+  let n=0;
+  for(const f of wm){
+    try{
+      const img=await loadImage(f);
+      const [c,x]=ctxFor(img.width,img.height,'image/png');
+      x.drawImage(img,0,0);
+      const size=Math.max(12,Math.round(img.width*pct/100));
+      x.font=`600 ${size}px Inter, Arial, sans-serif`;
+      x.fillStyle=$('#wmCol').value||'#FFFFFF';
+      x.globalAlpha=op;
+      x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=size/6;
+      const pad=Math.round(size*.7),tw=x.measureText(text).width;
+      if(pos==='tile'){
+        x.rotate(-Math.PI/6);
+        for(let y=-img.height;y<img.height*2;y+=size*3)
+          for(let px=-img.width;px<img.width*2;px+=tw+size*2) x.fillText(text,px,y);
+      }else{
+        x.textBaseline=pos[0]==='t'?'top':pos==='c'?'middle':'alphabetic';
+        const X=pos==='c'?(img.width-tw)/2:pos[1]==='l'?pad:img.width-tw-pad;
+        const Y=pos==='c'?img.height/2:pos[0]==='t'?pad:img.height-pad;
+        x.fillText(text,X,Y);
+      }
+      const b=await toBlob(c,'image/png'); if(!b) continue;
+      n++;download(b,base(f.name)+'-watermarked.png');
+      const pv=$('#wmPrev');pv.hidden=false;pv.width=c.width;pv.height=c.height;pv.getContext('2d').drawImage(c,0,0);
+    }catch(e){}
+  }
+  n?say(m,`Watermarked ${n} image${n>1?'s':''}.`):say(m,'Nothing could be watermarked.',false);
+};
+
+/* ── favicon pack (incl. a real multi-size .ico) ── */
+let fv=null;
+dropzone('#fvDrop','#fvIn',f=>{fv=f.find(x=>x.type.startsWith('image/'))||null;
+  listFiles('#fvList',fv?[fv]:[],()=>{fv=null;listFiles('#fvList',[],()=>{});$('#fvGo').disabled=true});
+  $('#fvGo').disabled=!fv});
+function sizedPng(img,s){
+  const [c,x]=ctxFor(s,s,'image/png');
+  const side=Math.min(img.width,img.height);
+  x.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,s,s);
+  return c;
+}
+/* ICO container holding PNG frames — the format Windows and crawlers accept. */
+function buildIco(pngs){
+  const n=pngs.length, head=6+16*n;
+  let offset=head, total=head+pngs.reduce((a,p)=>a+p.bytes.length,0);
+  const buf=new ArrayBuffer(total), dv=new DataView(buf), u8=new Uint8Array(buf);
+  dv.setUint16(0,0,true); dv.setUint16(2,1,true); dv.setUint16(4,n,true);   // reserved, type=icon, count
+  pngs.forEach((p,i)=>{
+    const e=6+16*i;
+    u8[e]=p.size>=256?0:p.size;      // 0 means 256
+    u8[e+1]=p.size>=256?0:p.size;
+    u8[e+2]=0; u8[e+3]=0;
+    dv.setUint16(e+4,1,true);        // colour planes
+    dv.setUint16(e+6,32,true);       // bits per pixel
+    dv.setUint32(e+8,p.bytes.length,true);
+    dv.setUint32(e+12,offset,true);
+    u8.set(p.bytes,offset); offset+=p.bytes.length;
+  });
+  return new Blob([buf],{type:'image/x-icon'});
+}
+$('#fvGo').onclick=async()=>{
+  const m=$('#fvMsg');clearMsg(m);$('#fvGo').disabled=true;
+  try{
+    const img=await loadImage(fv);
+    const sizes=[16,32,48,64,180,192,512];
+    const made=[];
+    for(const s of sizes){
+      const b=await toBlob(sizedPng(img,s),'image/png');
+      const name=s===180?'apple-touch-icon.png':`favicon-${s}x${s}.png`;
+      download(b,name);made.push(name);
+    }
+    const icoFrames=[];
+    for(const s of [16,32,48]) icoFrames.push({size:s,
+      bytes:new Uint8Array(await (await toBlob(sizedPng(img,s),'image/png')).arrayBuffer())});
+    download(buildIco(icoFrames),'favicon.ico');made.push('favicon.ico');
+    $('#fvOut').textContent=made.join('\n')+`\n\nDrop these in your web root, then add:\n`+
+`<link rel="icon" href="/favicon.ico" sizes="any">\n`+
+`<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">\n`+
+`<link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
+    say(m,`Generated ${made.length} files, including a 3-resolution favicon.ico.`);
+  }catch(e){say(m,'Could not generate: '+e.message,false)}
+  $('#fvGo').disabled=false;
+};
+
+/* ── palette ── */
+dropzone('#plDrop','#plIn',async f=>{
+  const file=f.find(x=>x.type.startsWith('image/'));if(!file)return;
+  const m=$('#plMsg');clearMsg(m);
+  try{
+    const img=await loadImage(file);
+    const S=120,[c,x]=ctxFor(S,S,'image/png');
+    x.drawImage(img,0,0,S,S);
+    const d=x.getImageData(0,0,S,S).data;
+    // Quantise into a 4-bit-per-channel histogram, then take the busiest buckets.
+    const hist=new Map();
+    for(let i=0;i<d.length;i+=4){
+      if(d[i+3]<128) continue;
+      const k=(d[i]>>4)*256+(d[i+1]>>4)*16+(d[i+2]>>4);
+      const e=hist.get(k)||[0,0,0,0];
+      e[0]+=d[i];e[1]+=d[i+1];e[2]+=d[i+2];e[3]++;hist.set(k,e);
+    }
+    const n=Math.min(12,Math.max(2,+$('#plN').value||6));
+    const top=[...hist.values()].sort((a,b)=>b[3]-a[3]).slice(0,n)
+      .map(e=>[Math.round(e[0]/e[3]),Math.round(e[1]/e[3]),Math.round(e[2]/e[3])]);
+    $('#plOut').innerHTML=top.map(([r,g,b])=>{
+      const hx='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+      return `<div><div class="sw" style="background:${hx}"></div><div class="hx">${hx}</div></div>`}).join('');
+    say(m,`Extracted ${top.length} dominant colours.`);
+  }catch(e){say(m,'Could not read that image.',false)}
+});
+
+/* ── images → PDF ── */
+let pd=[];
+const pdR=()=>{listFiles('#pdList',pd,i=>{pd.splice(i,1);pdR()});$('#pdGo').disabled=!pd.length};
+dropzone('#pdDrop','#pdIn',f=>{pd.push(...f.filter(x=>x.type.startsWith('image/')));pdR()});
+const PAGES={a4:[595.28,841.89],a4l:[841.89,595.28],letter:[612,792]};
+$('#pdGo').onclick=async()=>{
+  const m=$('#pdMsg');clearMsg(m);$('#pdGo').disabled=true;
+  try{
+    const doc=await PDFLib.PDFDocument.create();
+    const mode=$('#pdSize').value,margin=Math.max(0,+$('#pdMargin').value||0);
+    let n=0;
+    for(const f of pd){
+      // pdf-lib embeds only JPG and PNG — re-encode anything else (WebP, HEIC…) to PNG first.
+      let bytes,isPng;
+      if(f.type==='image/jpeg'){bytes=new Uint8Array(await f.arrayBuffer());isPng=false}
+      else if(f.type==='image/png'){bytes=new Uint8Array(await f.arrayBuffer());isPng=true}
+      else{
+        const img=await loadImage(f);const [c]=ctxFor(img.width,img.height,'image/png');
+        c.getContext('2d').drawImage(img,0,0);
+        bytes=new Uint8Array(await (await toBlob(c,'image/png')).arrayBuffer());isPng=true;
+      }
+      const emb=isPng?await doc.embedPng(bytes):await doc.embedJpg(bytes);
+      let pw,ph;
+      if(mode==='fit'){pw=emb.width+margin*2;ph=emb.height+margin*2}
+      else{[pw,ph]=PAGES[mode]}
+      const page=doc.addPage([pw,ph]);
+      const av=Math.min((pw-margin*2)/emb.width,(ph-margin*2)/emb.height);
+      const w=emb.width*av,h=emb.height*av;
+      page.drawImage(emb,{x:(pw-w)/2,y:(ph-h)/2,width:w,height:h});
+      n++;
+    }
+    download(new Blob([await doc.save()],{type:'application/pdf'}),'images.pdf');
+    say(m,`Built a ${n}-page PDF.`);
+  }catch(e){say(m,'Could not build the PDF: '+e.message,false)}
+  $('#pdGo').disabled=false;
+};
+
+/* ── data URI ── */
+let duUri='';
+dropzone('#duDrop','#duIn',f=>{
+  const file=f.find(x=>x.type.startsWith('image/'));if(!file)return;
+  const m=$('#duMsg');clearMsg(m);
+  const r=new FileReader();
+  r.onload=()=>{
+    duUri=r.result;
+    $('#duOut').textContent=duUri.length>4000?duUri.slice(0,4000)+'\n\n… truncated for display; Copy takes the whole thing.':duUri;
+    const grow=Math.round((duUri.length/file.size-1)*100);
+    $('#duStats').innerHTML=`<div class="stat"><b>${kb(file.size)}</b><span>file</span></div>
+      <div class="stat"><b>${kb(duUri.length)}</b><span>data URI</span></div>
+      <div class="stat"><b>+${grow}%</b><span>base64 overhead</span></div>`;
+    say(m, file.size>8192
+      ? 'Over 8 KB — inlining this will bloat your CSS more than it saves in requests.'
+      : 'Good size for inlining.', file.size<=8192);
+  };
+  r.readAsDataURL(file);
+});
+$('#duCopy').onclick=()=>navigator.clipboard.writeText(duUri).then(()=>say($('#duMsg'),'Copied.'));
+$('#duCopyCss').onclick=()=>navigator.clipboard.writeText(`background-image:url("${duUri}");`)
+  .then(()=>say($('#duMsg'),'Copied as CSS.'));
+
+/* ── strip metadata ── */
+let st=[];
+const stR=()=>{listFiles('#stList',st,i=>{st.splice(i,1);stR()});$('#stGo').disabled=!st.length};
+dropzone('#stDrop','#stIn',f=>{st.push(...f.filter(x=>x.type.startsWith('image/')));stR()});
+$('#stGo').onclick=async()=>{
+  const m=$('#stMsg');clearMsg(m);
+  const type=$('#stFmt').value,q=(+$('#stQ').value||95)/100;
+  let n=0,before=0,after=0;
+  for(const f of st){
+    try{
+      const img=await loadImage(f);
+      const [c,x]=ctxFor(img.width,img.height,type);
+      x.drawImage(img,0,0);
+      const b=await toBlob(c,type,q); if(!b) continue;
+      before+=f.size;after+=b.size;n++;
+      download(b,base(f.name)+'-clean.'+extOf(type));
+    }catch(e){}
+  }
+  $('#stStats').innerHTML=n?`<div class="stat"><b>${n}</b><span>cleaned</span></div>
+    <div class="stat"><b>${kb(before)}</b><span>before</span></div>
+    <div class="stat"><b>${kb(after)}</b><span>after</span></div>`:'';
+  n?say(m,`Stripped EXIF, GPS and all other metadata from ${n} image${n>1?'s':''}.`)
+   :say(m,'Nothing could be processed.',false);
+};
+</script>
+</body>
+</html>
